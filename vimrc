@@ -128,7 +128,9 @@ let g:nvim_gitsigns_loaded = has('nvim') && has('nvim-0.9')
 " Built-in comment support in nvim-0.10!
 let g:nvim_comment_loaded = has('nvim') && has('nvim-0.10')
 
-Plug 'nvim-treesitter/nvim-treesitter', Cond(g:treesitter_loaded, {'do': ':TSUpdate'})
+" TODO(nfischer): drop "'branch': 'master'" and update the configs to be
+" compatible with the new 'main' branch of nvim-treesitter.
+Plug 'nvim-treesitter/nvim-treesitter', Cond(g:treesitter_loaded, {'branch': 'master', 'do': ':TSUpdate'})
 Plug 'nvim-treesitter/nvim-treesitter-refactor', Cond(g:treesitter_loaded)
 Plug 'nvim-treesitter/nvim-treesitter-textobjects', Cond(g:treesitter_loaded)
 " Git signs:
@@ -719,12 +721,6 @@ function! s:SudoWriteFile()
   silent write !sudo tee % >/dev/null
 endfunction
 
-function! s:OpenFunction(...)
-  for l:f in a:000
-    call netrw#BrowseX(l:f, netrw#CheckIfRemote())
-  endfor
-endfunction
-
 function! s:WcFile(...)
   if (a:0 > 0)
     let l:output = system('wc '.a:1)
@@ -840,7 +836,6 @@ command! -nargs=* -complete=var -range=% RenameToken
 command! -nargs=0                        W call s:SudoWriteFile()
 
 " Unixy things (that eunuch.vim missed)
-command! -nargs=+ -complete=file         Open call s:OpenFunction(<f-args>)
 command! -nargs=* -complete=file         Ls echo system('ls --color=auto ' . <q-args>)
 command! -nargs=* -complete=file         Wc call s:WordCount(<f-args>)
 command! -nargs=0 -bang                  Jq call s:FormatJson(<bang>0)
