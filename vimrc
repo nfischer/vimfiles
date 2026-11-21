@@ -152,6 +152,7 @@ Plug 'deoplete-plugins/deoplete-zsh'
 Plug 'elzr/vim-json'
 Plug 'hail2u/vim-css3-syntax'
 Plug 'honza/vim-snippets'
+Plug 'isobit/vim-caddyfile'
 Plug 'itchyny/lightline.vim'
 Plug 'junegunn/fzf', { 'dir': '~/.fzf', 'do': './install --all' }
 Plug 'junegunn/fzf.vim'
