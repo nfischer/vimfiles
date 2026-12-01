@@ -279,28 +279,35 @@ require'nvim-treesitter.configs'.setup {
       },
     },
   },
-  textobjects = {
-    select = {
-      enable = true,
-      keymaps = {
-        ['af'] = '@function.outer',
-        ['if'] = '@function.inner',
-        ['ac'] = '@class.outer',
-        ['ic'] = '@class.inner',
-      },
-      include_surrounding_whitespace = function(selection)
-        -- These text objects include surrounding whitespace (ex. blank lines
-        -- after a function definition).
-        local queries = {
-          '@function.outer',
-          '@class.outer',
-        }
+}
 
-        return vim.tbl_contains(queries, selection.query_string)
-      end,
-    },
+require('nvim-treesitter-textobjects').setup {
+  select = {
+    include_surrounding_whitespace = function(selection)
+      -- These text objects include surrounding whitespace (ex. blank lines
+      -- after a function definition).
+      local queries = {
+        '@function.outer',
+        '@class.outer',
+      }
+
+      return vim.tbl_contains(queries, selection.query_string)
+    end,
   },
 }
+
+local select_textobject = require('nvim-treesitter-textobjects.select').select_textobject
+local textobject_keymaps = {
+  ['af'] = '@function.outer',
+  ['if'] = '@function.inner',
+  ['ac'] = '@class.outer',
+  ['ic'] = '@class.inner',
+}
+for lhs, query in pairs(textobject_keymaps) do
+  vim.keymap.set({ 'x', 'o' }, lhs, function()
+    select_textobject(query, 'textobjects')
+  end, { desc = 'Select ' .. query })
+end
 EOF
 endif
 
