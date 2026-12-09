@@ -125,8 +125,8 @@ Plug 'google/vim-codefmt',      Cond(g:has_python, {'for': ['gn'], 'on': ['Forma
 Plug 'google/vim-glaive',       Cond(g:has_python)
 Plug 'google/vim-maktaba',      Cond(g:has_python)
 
-Plug 'Shougo/deoplete.nvim', Cond(has('nvim') && has('python3'), { 'do': ':UpdateRemotePlugins' })
-Plug 'Shougo/neocomplete.vim', Cond(!has('nvim') && has('lua') && v:version >= 703 && !has('patch-8.2.1066'))
+let g:deoplete_loaded = has('nvim') && has('python3')
+Plug 'Shougo/deoplete.nvim', Cond(g:deoplete_loaded, { 'do': ':UpdateRemotePlugins' })
 
 Plug 'chrisbra/vim-diff-enhanced', Cond(v:version >= 704)
 
@@ -387,8 +387,12 @@ highlight GitGutterDelete cterm=bold ctermfg=red
 highlight MatchParen cterm=bold ctermfg=lightblue ctermbg=NONE
       \ gui=bold guifg=#63c9d6 guibg=NONE
 
-let g:deoplete#enable_at_startup = 1
-let g:neocomplete#enable_at_startup = 1
+if g:deoplete_loaded
+  augroup LazyDeoplete
+    autocmd!
+    autocmd InsertEnter * call g:deoplete#enable()
+  augroup END
+endif
 
 " Airline/lightline settings
 if has('nvim') && has('nvim-0.7.2')
