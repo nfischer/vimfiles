@@ -86,6 +86,7 @@ endif
 " strictly necessary (it's sufficient to just not query py2), but this avoids
 " regressions if some plugin queries py2.
 let g:loaded_python_provider = 0
+let g:python3_host_prog = '/usr/bin/python3'
 let g:has_python = has('python3')
 
 " Disable the ruby provider.
@@ -111,7 +112,14 @@ let g:plug_window = 'enew'
 
 call plug#begin(s:VIMFILES . '/plugged')
 
-Plug 'SirVer/ultisnips',        Cond(g:has_python && v:version >= 800)
+Plug 'SirVer/ultisnips', Cond(g:has_python && v:version >= 800, { 'on': [] })
+Plug 'honza/vim-snippets', { 'on': [] }
+
+augroup LazyUltiSnips
+  autocmd!
+  autocmd InsertEnter * call plug#load('ultisnips', 'vim-snippets') | autocmd! LazyUltiSnips
+augroup END
+
 Plug 'Valloric/MatchTagAlways', Cond(g:has_python, {'for': ['html', 'xml', 'jinja']})
 Plug 'google/vim-codefmt',      Cond(g:has_python, {'for': ['gn'], 'on': ['FormatCode', 'FormatLines']})
 Plug 'google/vim-glaive',       Cond(g:has_python)
@@ -123,16 +131,13 @@ Plug 'Shougo/neocomplete.vim', Cond(!has('nvim') && has('lua') && v:version >= 7
 Plug 'chrisbra/vim-diff-enhanced', Cond(v:version >= 704)
 
 
-let g:treesitter_loaded = has('nvim') && has('nvim-0.10')
+let g:treesitter_loaded = has('nvim') && has('nvim-0.12')
 let g:nvim_gitsigns_loaded = has('nvim') && has('nvim-0.9')
 " Built-in comment support in nvim-0.10!
 let g:nvim_comment_loaded = has('nvim') && has('nvim-0.10')
 
-" TODO(nfischer): drop "'branch': 'master'" and update the configs to be
-" compatible with the new 'main' branch of nvim-treesitter.
-Plug 'nvim-treesitter/nvim-treesitter', Cond(g:treesitter_loaded, {'branch': 'master', 'do': ':TSUpdate'})
-Plug 'nvim-treesitter/nvim-treesitter-refactor', Cond(g:treesitter_loaded)
-Plug 'nvim-treesitter/nvim-treesitter-textobjects', Cond(g:treesitter_loaded)
+Plug 'nvim-treesitter/nvim-treesitter', Cond(g:treesitter_loaded, {'branch': 'main', 'do': ':TSUpdate'})
+Plug 'nvim-treesitter/nvim-treesitter-textobjects', Cond(g:treesitter_loaded, {'branch': 'main'})
 " Git signs:
 Plug 'airblade/vim-gitgutter', Cond(!g:nvim_gitsigns_loaded)
 Plug 'lewis6991/gitsigns.nvim', Cond(g:nvim_gitsigns_loaded)
@@ -151,7 +156,6 @@ Plug 'dag/vim-fish'
 Plug 'deoplete-plugins/deoplete-zsh'
 Plug 'elzr/vim-json'
 Plug 'hail2u/vim-css3-syntax'
-Plug 'honza/vim-snippets'
 Plug 'isobit/vim-caddyfile'
 Plug 'itchyny/lightline.vim'
 Plug 'junegunn/fzf', { 'dir': '~/.fzf', 'do': './install --all' }
@@ -264,22 +268,20 @@ endif
 " Treesitter
 if g:treesitter_loaded
 lua <<EOF
-require'nvim-treesitter.configs'.setup {
-  highlight = {
-    enable = true,
-    -- Run `:h syntax` and tree-sitter together. The main reason for doing
-    -- this is to get proper indentation.
-    additional_vim_regex_highlighting = true
-  },
-  refactor = {
-    smart_rename = {
-      enable = true,
-      keymaps = {
-        smart_rename = 'grr',
-      },
-    },
-  },
-}
+require('nvim-treesitter').setup()
+
+-- Replacement for smart_rename (`grr`) using Neovim's built-in LSP
+vim.keymap.set('n', 'grr', function() vim.lsp.buf.rename() end, { desc = 'Smart rename symbol' })
+
+vim.api.nvim_create_autocmd('FileType', {
+  callback = function(args)
+    local ft = vim.bo[args.buf].filetype
+    local ok = pcall(vim.treesitter.start, args.buf)
+    if ok and ft ~= 'markdown' and ft ~= 'vim' and ft ~= 'lua' then
+      vim.bo[args.buf].syntax = 'ON'
+    end
+  end,
+})
 
 require('nvim-treesitter-textobjects').setup {
   select = {
@@ -330,6 +332,7 @@ let g:markdown_fenced_languages = [
   \ 'sh', 'bash=sh', 'shell=sh',
   \ 'vim',
   \ 'xml',
+  \ 'yaml',
   \ ]
 " Fix a circular dependency issue: https://github.com/vim/vim/pull/15740. This
 " means ```java fenced codeblocks won't be highlighted in markdown anymore.
